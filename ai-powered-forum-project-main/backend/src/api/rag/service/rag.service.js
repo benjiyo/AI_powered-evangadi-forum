@@ -21,13 +21,41 @@ let pdfParseModule = null;
 const getPdfParse = async () => {
   if (!pdfParseModule) {
     try {
-      const mod = await import('pdf-parse');
-      pdfParseModule = mod.default || mod;
+      pdfParseModule = await import('pdf-parse');
     } catch (e) {
       console.warn('pdf-parse import warning:', e.message);
     }
   }
   return pdfParseModule;
+};
+
+const extractTextFromPdfBuffer = async fileBuffer => {
+  const pdfModule = await getPdfParse();
+  const PDFParseClass = pdfModule?.PDFParse || pdfModule?.default?.PDFParse;
+
+  if (typeof PDFParseClass === 'function') {
+    const parser = new PDFParseClass({ data: fileBuffer });
+    try {
+      const parsed = await parser.getText();
+      return parsed?.text || '';
+    } finally {
+      await parser.destroy().catch(() => {});
+    }
+  }
+
+  const legacyParser =
+    typeof pdfModule === 'function'
+      ? pdfModule
+      : typeof pdfModule?.default === 'function'
+        ? pdfModule.default
+        : null;
+
+  if (legacyParser) {
+    const parsed = await legacyParser(fileBuffer);
+    return parsed?.text || '';
+  }
+
+  throw new Error('PDF parser module is unavailable');
 };
 
 const getGenAIClient = () => {
@@ -97,15 +125,7 @@ export const createDocumentFromUploadService = async ({ file, userId }) => {
   try {
     // 2. Parse PDF
     const fileBuffer = await fs.promises.readFile(file.path);
-    const pdfParser = await getPdfParse();
-
-    let extractedText = '';
-    if (typeof pdfParser === 'function') {
-      const parsed = await pdfParser(fileBuffer);
-      extractedText = parsed.text || '';
-    } else {
-      extractedText = fileBuffer.toString('utf-8');
-    }
+    const extractedText = await extractTextFromPdfBuffer(fileBuffer);
 
     const cleanedText = extractedText.replace(/\r\n/g, '\n').trim();
 
