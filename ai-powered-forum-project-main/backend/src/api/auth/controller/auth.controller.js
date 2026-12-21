@@ -14,7 +14,10 @@ import {
 import { BadRequestError } from '../../../utils/errors/index.js';
 
 const getBackendBaseUrl = req =>
-  process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`;
+  (process.env.BACKEND_URL || `${req.protocol}://${req.get('host')}`).replace(
+    /\/+$/,
+    ''
+  );
 
 const getFrontendBaseUrl = () =>
   (process.env.FRONTEND_URL || 'http://localhost:5173').replace(/\/+$/, '');
