@@ -14,6 +14,9 @@ import PostQuestion from './pages/PostQuestion/PostQuestion';
 import MyQuestions from './pages/MyQuestions/MyQuestions';
 import QuestionDetail from './pages/QuestionDetail/QuestionDetail';
 import RagDocuments from './pages/RagDocuments/RagDocuments';
+import Profile from './pages/Profile/Profile';
+import TopicChat from './pages/TopicChat/TopicChat';
+import AdminDashboard from './pages/Admin/AdminDashboard';
 
 function App() {
   return (
@@ -72,6 +75,30 @@ function App() {
               element={
                 <ProtectedRoute>
                   <RagDocuments />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/chat'
+              element={
+                <ProtectedRoute>
+                  <TopicChat />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/profile'
+              element={
+                <ProtectedRoute>
+                  <Profile />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path='/admin'
+              element={
+                <ProtectedRoute>
+                  <AdminDashboard />
                 </ProtectedRoute>
               }
             />

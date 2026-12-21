@@ -34,9 +34,77 @@ async function login(credentials) {
 /**
  * Logs out the current user by clearing localStorage.
  */
-function logout() {
+async function logout() {
   localStorage.removeItem('token');
   localStorage.removeItem('user');
+}
+
+async function getOAuthProviders() {
+  try {
+    const response = await apiClient.get('/api/auth/oauth/providers');
+    return response.data?.providers || { google: false, github: false };
+  } catch {
+    return { google: false, github: false };
+  }
+}
+
+function getOAuthStartUrl(provider) {
+  const baseUrl = (
+    import.meta.env.VITE_API_BASE_URL || 'http://localhost:3777'
+  ).replace(/\/+$/, '');
+  return `${baseUrl}/api/auth/oauth/${provider}`;
+}
+
+async function completeOAuthLogin(token) {
+  localStorage.setItem('token', token);
+  try {
+    const response = await apiClient.get('/api/auth/me');
+    const user = response.data.user;
+    localStorage.setItem('user', JSON.stringify(user));
+    return { user, token };
+  } catch (error) {
+    localStorage.removeItem('token');
+    throw handleAuthError(error);
+  }
+}
+
+async function getMe() {
+  try {
+    const response = await apiClient.get('/api/auth/me');
+    const user = response.data.user;
+    localStorage.setItem('user', JSON.stringify(user));
+    return user;
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+}
+
+async function updateProfile(profileData) {
+  try {
+    const response = await apiClient.patch('/api/auth/profile', profileData);
+    const { user, token } = response.data;
+    if (token) localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+    return { user, token };
+  } catch (error) {
+    throw handleAuthError(error);
+  }
+}
+
+async function uploadAvatar(file) {
+  try {
+    const formData = new FormData();
+    formData.append('avatar', file);
+    const response = await apiClient.post('/api/auth/profile/avatar', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    const { user, token } = response.data;
+    if (token) localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(user));
+    return { user, token };
+  } catch (error) {
+    throw handleAuthError(error);
+  }
 }
 
 /**
@@ -110,4 +178,10 @@ export const authService = {
   getStoredToken,
   getStoredUser,
   isAuthenticated,
+  getOAuthProviders,
+  getOAuthStartUrl,
+  completeOAuthLogin,
+  getMe,
+  updateProfile,
+  uploadAvatar,
 };

@@ -1,6 +1,9 @@
 import express from 'express';
 import cors from 'cors';
+import fs from 'fs';
+import path from 'path';
 import { db } from './db/config.js';
+import { runStartupMigrations } from './db/migrate.js';
 import { mainRouter } from './src/api/routes.js';
 import {
   errorHandler,
@@ -98,6 +101,30 @@ app.get('/api/health', async (req, res) => {
 app.use('/api/auth', authLimiter);
 app.use('/api', apiLimiter, mainRouter);
 
+// Serve uploaded profile avatars with cross-origin image support
+const avatarsDir = path.join(process.cwd(), 'uploads', 'avatars');
+if (!fs.existsSync(avatarsDir)) {
+  fs.mkdirSync(avatarsDir, { recursive: true });
+}
+app.use(
+  '/uploads/avatars',
+  (req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+  },
+  express.static(avatarsDir)
+);
+
+// Serve built frontend + SPA fallback when frontend/dist exists
+const frontendDistDir = path.resolve(process.cwd(), '..', 'frontend', 'dist');
+const frontendIndexFile = path.join(frontendDistDir, 'index.html');
+if (fs.existsSync(frontendIndexFile)) {
+  app.use(express.static(frontendDistDir));
+  app.get(/^(?!\/api(?:\/|$)|\/uploads(?:\/|$)|\/health$).*/, (req, res) => {
+    res.sendFile(frontendIndexFile);
+  });
+}
+
 app.use(notFoundHandler);
 app.use(errorHandler);
 
@@ -139,6 +166,9 @@ const startServer = async () => {
     const connection = await db.getConnection();
     console.log('Database connection established successfully.');
     connection.release();
+
+    await runStartupMigrations();
+    console.log('Database startup migrations verified.');
 
     httpServer = app.listen(port, err => {
       if (err) {

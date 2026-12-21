@@ -16,13 +16,17 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  // Initialize user state from localStorage on mount
+  // Initialize user state from localStorage on mount and refresh from /me
   useEffect(() => {
     const token = authService.getStoredToken();
     const storedUser = authService.getStoredUser();
 
     if (token && storedUser) {
       setUser(storedUser);
+      authService
+        .getMe()
+        .then(freshUser => setUser(freshUser))
+        .catch(() => {});
     }
 
     setLoading(false);
@@ -61,6 +65,24 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const loginWithToken = async token => {
+    setLoading(true);
+    try {
+      const { user: oauthUser } = await authService.completeOAuthLogin(token);
+      setUser(oauthUser);
+      return { success: true, user: oauthUser };
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateSessionUser = nextUser => {
+    setUser(nextUser);
+    if (nextUser) {
+      localStorage.setItem('user', JSON.stringify(nextUser));
+    }
+  };
+
   /**
    * Clears the user session and redirects to the login page.
    */
@@ -76,6 +98,8 @@ export function AuthProvider({ children }) {
     loading,
     register,
     login,
+    loginWithToken,
+    updateSessionUser,
     logout,
     isAuthenticated: !!user,
   };

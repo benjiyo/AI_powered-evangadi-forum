@@ -146,12 +146,15 @@ export const getQuestionsService = async ({ search, mine, userId }) => {
       u.user_id AS author_id,
       u.first_name AS author_firstName,
       u.last_name AS author_lastName,
-      COUNT(a.answer_id) AS answerCount
+      COALESCE(a.answerCount, 0) AS answerCount
     FROM questions q
     JOIN users u ON q.user_id = u.user_id
-    LEFT JOIN answers a ON q.question_id = a.question_id
+    LEFT JOIN (
+      SELECT question_id, COUNT(*) AS answerCount
+      FROM answers
+      GROUP BY question_id
+    ) a ON q.question_id = a.question_id
     ${whereSql}
-    GROUP BY q.question_id
     ORDER BY q.created_at DESC
     LIMIT 100
   `;

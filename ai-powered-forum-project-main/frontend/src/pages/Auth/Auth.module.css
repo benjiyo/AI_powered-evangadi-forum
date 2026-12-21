@@ -450,6 +450,12 @@
   border: 1px solid var(--border);
 }
 
+.auth__oauthGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
 .auth__button--social:hover {
   background-color: var(--surface-container-low);
   border-color: var(--border-hover);

@@ -50,3 +50,23 @@ export function isAuthoredByUser(question, user) {
   if (authorId == null || userId == null) return false;
   return String(authorId) === String(userId);
 }
+
+/**
+ * Resolves a user's avatar URL against the backend API origin, falling back
+ * to a generated initials avatar.
+ */
+export function resolveAvatarUrl(user) {
+  const raw = user?.avatarUrl || user?.avatar;
+  if (raw) {
+    if (raw.startsWith('http://') || raw.startsWith('https://')) {
+      return raw;
+    }
+    const base = (
+      import.meta.env.VITE_API_BASE_URL || 'http://localhost:3777'
+    ).replace(/\/+$/, '');
+    return `${base}${raw.startsWith('/') ? '' : '/'}${raw}`;
+  }
+  const first = encodeURIComponent(user?.firstName || 'User');
+  const last = encodeURIComponent(user?.lastName || '');
+  return `https://ui-avatars.com/api/?name=${first}+${last}&background=random`;
+}

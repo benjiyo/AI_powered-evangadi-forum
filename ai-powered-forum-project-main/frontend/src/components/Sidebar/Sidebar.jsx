@@ -1,6 +1,15 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, LogOut, MessageSquare, FileText } from 'lucide-react';
+import {
+  LayoutDashboard,
+  LogOut,
+  MessageSquare,
+  FileText,
+  MessagesSquare,
+  UserCog,
+  Shield,
+} from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { resolveAvatarUrl } from '../../lib/utils';
 import styles from './Sidebar.module.css';
 
 /**
@@ -10,7 +19,9 @@ import styles from './Sidebar.module.css';
 const NAV_ITEMS = [
   { icon: LayoutDashboard, label: 'Home', path: '/dashboard' },
   { icon: MessageSquare, label: 'Your Topics', path: '/my-questions' },
+  { icon: MessagesSquare, label: 'Topic Chat', path: '/chat' },
   { icon: FileText, label: 'Knowledge Base', path: '/rag-documents' },
+  { icon: UserCog, label: 'Profile', path: '/profile' },
 ];
 
 export default function Sidebar() {
@@ -75,6 +86,34 @@ export default function Sidebar() {
             </NavLink>
           </div>
         ))}
+        {user?.role === 'admin' && (
+          <div className={styles['sidebar__nav-item-wrapper']}>
+            <NavLink
+              to='/admin'
+              className={({ isActive }) =>
+                `${styles.sidebar__link} ${
+                  isActive
+                    ? styles['sidebar__link--active']
+                    : styles['sidebar__link--inactive']
+                }`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  <Shield
+                    size={18}
+                    className={`${styles.sidebar__icon} ${
+                      isActive
+                        ? styles['sidebar__icon--active']
+                        : styles['sidebar__icon--inactive']
+                    }`}
+                  />
+                  <span>Admin</span>
+                </>
+              )}
+            </NavLink>
+          </div>
+        )}
       </nav>
 
       <div className={styles.sidebar__footer}>
@@ -87,15 +126,23 @@ export default function Sidebar() {
         </button>
 
         <div className={styles.sidebar__user}>
-          <div className={styles.sidebar__profile}>
+          <div
+            className={styles.sidebar__profile}
+            onClick={() => navigate('/profile')}
+            role='button'
+            tabIndex={0}
+            title='Edit profile'
+            style={{ cursor: 'pointer' }}
+            onKeyDown={e => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                navigate('/profile');
+              }
+            }}
+          >
             <div className={styles.sidebar__avatar}>
               <img
-                src={
-                  user?.avatar ||
-                  `https://ui-avatars.com/api/?name=${
-                    user?.firstName || 'User'
-                  }+${user?.lastName || ''}&background=random`
-                }
+                src={resolveAvatarUrl(user)}
                 alt={`${user?.firstName} ${user?.lastName}`}
                 className={styles['sidebar__avatar-image']}
                 referrerPolicy='no-referrer'
@@ -105,7 +152,9 @@ export default function Sidebar() {
               <p className={styles.sidebar__name}>
                 {user?.firstName} {user?.lastName}
               </p>
-              <p className={styles.sidebar__role}>Learner</p>
+              <p className={styles.sidebar__role}>
+                {user?.role === 'admin' ? 'Admin' : 'Learner'}
+              </p>
             </div>
           </div>
 

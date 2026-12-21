@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Search, LogOut, Sparkles } from 'lucide-react';
+import { resolveAvatarUrl } from '../../lib/utils';
 import styles from './Navbar.module.css';
 
 /**
@@ -93,18 +94,26 @@ export default function Navbar({ title, subtitle, user, onLogout }) {
       </form>
 
       <div className={styles.navbar__actions}>
-        <div className={styles.navbar__user}>
+        <div
+          className={styles.navbar__user}
+          onClick={() => navigate('/profile')}
+          role='button'
+          tabIndex={0}
+          title='Edit profile'
+          style={{ cursor: 'pointer' }}
+          onKeyDown={e => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              navigate('/profile');
+            }
+          }}
+        >
           <span className={styles['navbar__user-name']}>
             {user ? `${user.firstName} ${user.lastName}` : 'Guest'}
           </span>
           <div className={styles['navbar__user-avatar']}>
             <img
-              src={
-                user?.avatar ||
-                `https://ui-avatars.com/api/?name=${
-                  user?.firstName || 'User'
-                }+${user?.lastName || ''}&background=random`
-              }
+              src={resolveAvatarUrl(user)}
               alt='avatar'
               referrerPolicy='no-referrer'
             />

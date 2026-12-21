@@ -20,6 +20,9 @@ export default function Layout() {
     if (path === '/questions/ask') return 'Ask a question';
     if (path.startsWith('/question/') || (path.startsWith('/questions/') && path !== '/questions/ask')) return 'Discussion';
     if (path === '/rag-documents') return 'Knowledge base';
+    if (path === '/chat') return 'Topic Chat';
+    if (path === '/profile') return 'My Profile';
+    if (path === '/admin') return 'Admin Console';
     return 'Forum';
   };
 
@@ -36,6 +39,12 @@ export default function Layout() {
       return 'Read the thread, review related topics, and reply with markdown if you can help.';
     if (path === '/rag-documents')
       return 'Private PDF library: reader, semantic search, and AI answers with citations per document.';
+    if (path === '/chat')
+      return 'Join topic rooms to discuss ideas, ask quick questions, and collaborate in real time.';
+    if (path === '/profile')
+      return 'Update your name, bio, and profile picture.';
+    if (path === '/admin')
+      return 'Manage community accounts, roles, and platform activity.';
     return '';
   };
 
